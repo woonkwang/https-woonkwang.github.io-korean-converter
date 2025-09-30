@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Korean Converter – Minimal</title>
+    <style>
+        :root {
+            --radius: 12px;
+            --border: 1px solid hsl(0 0% 85%);
+            --gap: 12px;
+            --pad: 16px;
+            --font-size-base: 16px;
+            --font-size-title: 20px;
+            --max-width: 720px;
+            --bg-primary: hsl(0 0% 100%);
+            --bg-secondary: hsl(0 0% 98%);
+            --text-primary: hsl(0 0% 10%);
+            --text-secondary: hsl(0 0% 40%);
+            --border-color: hsl(0 0% 85%);
+            --accent: hsl(210 100% 50%);
+            --accent-hover: hsl(210 100% 45%);
+            --min-touch-target: 44px; /* iOS/Android 권장 터치 타겟 크기 */
+        }
+
+        /* 다크 모드 */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: hsl(0 0% 8%);
+                --bg-secondary: hsl(0 0% 12%);
+                --text-primary: hsl(0 0% 95%);
+                --text-secondary: hsl(0 0% 70%);
+                --border-color: hsl(0 0% 25%);
+                --border: 1px solid var(--border-color);
+                --accent: hsl(210 100% 60%);
+                --accent-hover: hsl(210 100% 65%);
+            }
+        }
+
+        /* 태블릿 중간 크기 조정 */
+        @media (max-width: 768px) {
+            :root {
+                --font-size-base: 17px; /* 태블릿에서 약간 더 큰 글자 */
+                --font-size-title: 22px;
+                --gap: 16px;
+                --pad: 18px;
+            }
+        }
+
+        /* 모바일 최적화 */
+        @media (max-width: 480px) {
+            :root {
+                --font-size-base: 18px; /* 모바일에서 더 큰 글자 */
+                --font-size-title: 24px;
+                --gap: 16px;
+                --pad: 20px;
+                --radius: 16px; /* 모바일에서 더 둥근 모서리 */
+            }
+            
+            body {
+                padding: 12px; /* 모바일에서 여백 줄임 */
+            }
+        }
+
+        /* 아주 작은 화면 (iPhone SE 등) */
+        @media (max-width: 375px) {
+            :root {
+                --pad: 16px;
+                --gap: 12px;
+            }
+            
+            body {
+                padding: 8px;
+            }
+        }
+
+        * { 
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: var(--pad);
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+            font-size: var(--font-size-base);
+            line-height: 1.5;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            /* 모바일 스크롤 최적화 */
+            -webkit-overflow-scrolling: touch;
+            /* 모바일에서 확대/축소 방지 */
+            -webkit-text-size-adjust: 100%;
+        }
+
+        .container {
+            max-width: var(--max-width);
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--gap);
+        }
+
+        .header {
+            text-align: center;
+            padding: var(--pad);
+            border: var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-secondary);
+        }
+
+        .title {
+            margin: 0 0 8px 0;
+            font-size: var(--font-size-title);
+            font-weight: 600;
+        }
+
+        .subtitle {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: var(--gap);
+            align-items: center;
+            padding: var(--pad);
+            border: var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-secondary);
+        }
+
+        .toggle-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-self: start;
+        }
+
+        .toggle-group:last-child {
+            justify-self: end;
+        }
+
+        .mode-select {
+            justify-self: center;
+            padding: 12px 16px;
+            border: var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: var(--font-size-base);
+            min-height: var(--min-touch-target);
+            cursor: pointer;
+        }
+
+        .toggle {
+            position: relative;
+            display: inline-block;
+            width: 50px;  /* 모바일을 위해 약간 더 크게 */
+            height: 28px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border-color);
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* 더 부드러운 애니메이션 */
+            border-radius: 28px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .toggle input:checked + .toggle-slider {
+            background-color: var(--accent);
+        }
+
+        .toggle input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+
+        .input-section, .output-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin: 0;
+            /* 모바일에서 더 큰 터치 영역 */
+            padding: 4px 0;
+        }
+
+        .text-area {
+            width: 100%;
+            min-height: 140px; /* PC에서 더 높게 */
+            padding: var(--pad);
+            border: var(--border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: var(--font-size-base);
+            line-height: 1.6;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            resize: vertical;
+            /* 모바일 키보드 최적화 */
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .text-area:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: -1px;
+            /* 모바일에서 포커스 시 확대 방지 */
+            transform: scale(1);
+        }
+
+        .output-area {
+            background: var(--bg-secondary);
+            cursor: text;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 14px 16px;
+            border: var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: var(--font-size-base);
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-height: var(--min-touch-target);
+            /* 터치 디바이스 최적화 */
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:hover {
+            background: var(--bg-secondary);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            transition: all 0.1s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        .keyboard-shortcuts {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: var(--gap);
+            padding: 8px;
+        }
+
+        /* 태블릿 레이아웃 */
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                justify-items: center;
+                gap: 16px;
+            }
+            
+            .toggle-group {
+                justify-self: center;
+            }
+            
+            .text-area {
+                min-height: 120px;
+            }
+            
+            .button-group {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
+        }
+
+        /* 모바일 레이아웃 */
+        @media (max-width: 480px) {
+            .controls {
+                padding: 16px;
+            }
+            
+            .toggle-group {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .mode-select {
+                width: 100%;
+                text-align: center;
+                padding: 16px;
+                font-size: 16px; /* iOS에서 줌 방지 */
+            }
+            
+            .text-area {
+                min-height: 100px; /* 모바일에서 더 컴팩트하게 */
+                padding: 16px;
+                font-size: 16px; /* iOS에서 줌 방지 */
+            }
+            
+            .button-group {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+            
+            .btn {
+                padding: 16px;
+                font-size: 16px;
+                border-radius: 12px;
+            }
+            
+            .keyboard-shortcuts {
+                display: none; /* 모바일에서 숨김 */
+            }
+        }
+
+        /* 아주 작은 화면 */
+        @media (max-width: 375px) {
+            .header {
+                padding: 16px 12px;
+            }
+            
+            .title {
+                font-size: 20px;
+            }
+            
+            .subtitle {
+                font-size: 13px;
+            }
+            
+            .controls {
+                padding: 12px;
+            }
+        }
+
+        /* 가로 모드 최적화 */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .text-area {
+                min-height: 80px;
+            }
+            
+            .container {
+                gap: 8px;
+            }
+        }
+
+        /* 터치 디바이스용 최적화 */
+        @media (hover: none) and (pointer: coarse) {
+            .btn:hover {
+                transform: none;
+                box-shadow: none;
+            }
+            
+            .btn:active {
+                background: var(--accent);
+                color: white;
+                transform: scale(0.98);
+            }
+            
+            .btn-primary:active {
+                background: var(--accent-hover);
+            }
+        }
+
+        /* 고해상도 화면 최적화 */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+            .toggle-slider:before {
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            }
+        }
+
+        /* 접근성: 큰 텍스트 모드 */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* 접근성: 고대비 모드 */
+        @media (prefers-contrast: high) {
+            :root {
+                --border: 2px solid var(--text-primary);
+                --accent: hsl(210 100% 40%);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1 class="title">Korean Converter – Minimal</h1>
+            <p class="subtitle">Type or paste text • Toggle mode • Convert & copy</p>
+        </header>
+
+        <div class="controls">
+            <div class="toggle-group">
+                <label for="realtime-toggle">실시간 변환</label>
+                <div class="toggle">
+                    <input type="checkbox" id="realtime-toggle" checked>
+                    <span class="toggle-slider"></span>
+                </div>
+            </div>
+
+            <select class="mode-select" id="conversion-mode" aria-label="변환 모드 선택">
+                <option value="romanToKorean">로마자 → 한글</option>
+                <option value="koreanToRoman">한글 → 로마자</option>
+                <option value="koreanToLatin">한글 → Latin (표준)</option>
+                <option value="koreanToLatinMcCune">한글 → Latin (McCune-Reischauer)</option>
+                <option value="koreanToLatinYale">한글 → Latin (Yale)</option>
+                <option value="decompose">자모 분해</option>
+                <option value="compose">자모 조합</option>
+            </select>
+
+            <div class="toggle-group">
+                <label for="autocorrect-toggle">자동 교정</label>
+                <div class="toggle">
+                    <input type="checkbox" id="autocorrect-toggle" checked>
+                    <span class="toggle-slider"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-section">
+            <label class="section-title" for="input-text">입력</label>
+            <textarea 
+                class="text-area" 
+                id="input-text" 
+                placeholder="변환할 텍스트를 입력하세요..."
+                aria-label="입력 텍스트"
+            ></textarea>
+        </div>
+
+        <div class="output-section">
+            <label class="section-title" for="output-text">출력</label>
+            <textarea 
+                class="text-area output-area" 
+                id="output-text" 
+                readonly 
+                placeholder="변환 결과가 여기에 표시됩니다"
+                aria-label="출력 텍스트"
+            ></textarea>
+            
+            <div class="button-group">
+                <button class="btn btn-primary" id="convert-btn">변환</button>
+                <button class="btn" id="copy-btn">복사</button>
+                <button class="btn" id="clear-btn">지우기</button>
+                <button class="btn" id="download-btn">다운로드</button>
+            </div>
+        </div>
+
+        <div class="keyboard-shortcuts">
+            단축키: 변환 (Ctrl+Enter) • 복사 (Ctrl+C) • 지우기 (Ctrl+Backspace)
+        </div>
+    </div>
+
+    <script>
+        // 한글 매핑 테이블
+        const KOREAN_MAPPINGS = {
+            consonants: {
+                'g': 'ㄱ', 'gg': 'ㄲ', 'kk': 'ㄲ', 'n': 'ㄴ', 'd': 'ㄷ', 'dd': 'ㄸ', 'tt': 'ㄸ',
+                'r': 'ㄹ', 'l': 'ㄹ', 'm': 'ㅁ', 'b': 'ㅂ', 'bb': 'ㅃ', 'pp': 'ㅃ', 's': 'ㅅ',
+                'ss': 'ㅆ', 'ng': 'ㅇ', 'j': 'ㅈ', 'jj': 'ㅉ', 'ch': 'ㅊ', 'k': 'ㅋ', 't': 'ㅌ',
+                'p': 'ㅍ', 'h': 'ㅎ'
+            },
+            vowels: {
+                'a': 'ㅏ', 'ae': 'ㅐ', 'ya': 'ㅑ', 'yae': 'ㅒ', 'eo': 'ㅓ', 'e': 'ㅔ',
+                'yeo': 'ㅕ', 'ye': 'ㅖ', 'o': 'ㅗ', 'wa': 'ㅘ', 'wae': 'ㅙ', 'oe': 'ㅚ',
+                'yo': 'ㅛ', 'u': 'ㅜ', 'wo': 'ㅝ', 'we': 'ㅞ', 'wi': 'ㅟ', 'yu': 'ㅠ',
+                'eu': 'ㅡ', 'ui': 'ㅢ', 'i': 'ㅣ'
+            }
+        };
+
+        // 유니코드 한글 음절 구성
+        const HANGUL_BASE = 0xAC00;
+        const INITIAL_CONSONANTS = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+        const MEDIAL_VOWELS = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅘ', 'ㅙ', 'ㅚ', 'ㅛ', 'ㅜ', 'ㅝ', 'ㅞ', 'ㅟ', 'ㅠ', 'ㅡ', 'ㅢ', 'ㅣ'];
+        const FINAL_CONSONANTS = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+
+        // 로마자를 한글 자모로 토큰화
+        function tokenizeRoman(text) {
+            const tokens = [];
+            const patterns = [...Object.keys(KOREAN_MAPPINGS.vowels), ...Object.keys(KOREAN_MAPPINGS.consonants)]
+                .sort((a, b) => b.length - a.length);
+            
+            let i = 0;
+            while (i < text.length) {
+                let matched = false;
+                
+                for (const pattern of patterns) {
+                    if (text.slice(i, i + pattern.length).toLowerCase() === pattern) {
+                        const jamo = KOREAN_MAPPINGS.vowels[pattern] || KOREAN_MAPPINGS.consonants[pattern];
+                        tokens.push({ type: 'jamo', value: jamo, original: text.slice(i, i + pattern.length) });
+                        i += pattern.length;
+                        matched = true;
+                        break;
+                    }
+                }
+                
+                if (!matched) {
+                    tokens.push({ type: 'char', value: text[i], original: text[i] });
+                    i++;
+                }
+            }
+            
+            return tokens;
+        }
+
+        // 한글 자모를 음절로 조합
+        function composeHangul(tokens) {
+            let result = '';
+            let buffer = { initial: null, medial: null, final: null };
+            
+            function flushBuffer() {
+                if (buffer.initial && buffer.medial) {
+                    const initialIdx = INITIAL_CONSONANTS.indexOf(buffer.initial);
+                    const medialIdx = MEDIAL_VOWELS.indexOf(buffer.medial);
+                    const finalIdx = buffer.final ? FINAL_CONSONANTS.indexOf(buffer.final) : 0;
+                    
+                    if (initialIdx !== -1 && medialIdx !== -1 && finalIdx !== -1) {
+                        const syllable = String.fromCharCode(
+                            HANGUL_BASE + (initialIdx * 588) + (medialIdx * 28) + finalIdx
+                        );
+                        result += syllable;
+                    } else {
+                        result += (buffer.initial || '') + (buffer.medial || '') + (buffer.final || '');
+                    }
+                } else {
+                    result += (buffer.initial || '') + (buffer.medial || '') + (buffer.final || '');
+                }
+                
+                buffer = { initial: null, medial: null, final: null };
+            }
+            
+            for (const token of tokens) {
+                if (token.type !== 'jamo') {
+                    flushBuffer();
+                    result += token.value;
+                    continue;
+                }
+                
+                const jamo = token.value;
+                
+                if (INITIAL_CONSONANTS.includes(jamo)) {
+                    if (buffer.initial && !buffer.medial) {
+                        result += buffer.initial;
+                        buffer = { initial: jamo, medial: null, final: null };
+                    } else if (buffer.medial && !buffer.final && FINAL_CONSONANTS.includes(jamo)) {
+                        buffer.final = jamo;
+                    } else {
+                        flushBuffer();
+                        buffer.initial = jamo;
+                    }
+                } else if (MEDIAL_VOWELS.includes(jamo)) {
+                    if (buffer.initial && !buffer.medial) {
+                        buffer.medial = jamo;
+                    } else {
+                        flushBuffer();
+                        result += jamo;
+                    }
+                } else {
+                    flushBuffer();
+                    result += jamo;
+                }
+            }
+            
+            flushBuffer();
+            return result;
+        }
+
+        // 음절 정보 추출 함수
+        function analyzeSyllable(char) {
+            const code = char.charCodeAt(0);
+            if (code >= HANGUL_BASE && code <= HANGUL_BASE + 11171) {
+                const syllableIndex = code - HANGUL_BASE;
+                const initialIndex = Math.floor(syllableIndex / 588);
+                const medialIndex = Math.floor((syllableIndex % 588) / 28);
+                const finalIndex = syllableIndex % 28;
+                
+                return {
+                    initial: INITIAL_CONSONANTS[initialIndex],
+                    medial: MEDIAL_VOWELS[medialIndex],
+                    final: finalIndex > 0 ? FINAL_CONSONANTS[finalIndex] : '',
+                    isHangul: true
+                };
+            }
+            return { char, isHangul: false };
+        }
+
+        // 음성학적 변화 적용 함수
+        function applyPhoneticChanges(syllables) {
+            const result = [];
+            
+            for (let i = 0; i < syllables.length; i++) {
+                const current = syllables[i];
+                const next = syllables[i + 1];
+                
+                if (!current.isHangul) {
+                    result.push(current.char);
+                    continue;
+                }
+                
+                let { initial, medial, final } = current;
+                
+                // ㅎ 탈락 및 구개음화 처리 (현재 음절 내에서)
+                if (next && next.isHangul) {
+                    // 1. ㅎ 탈락: 받침 ㅎ + 초성 자음 → 받침 없음 + 변화된 초성
+                    if (final === 'ㅎ') {
+                        if (next.initial === 'ㄱ') { final = ''; next.initial = 'ㅋ'; }
+                        else if (next.initial === 'ㄷ') { final = ''; next.initial = 'ㅌ'; }
+                        else if (next.initial === 'ㅂ') { final = ''; next.initial = 'ㅍ'; }
+                        else if (next.initial === 'ㅈ') { final = ''; next.initial = 'ㅊ'; }
+                        else if (next.initial === 'ㅅ') { final = ''; next.initial = 'ㅆ'; }
+                        else if (['ㄴ', 'ㅁ', 'ㅇ', 'ㄹ'].includes(next.initial)) {
+                            final = ''; // ㅎ 완전 탈락
+                        }
+                    }
+                    
+                    // 2. 구개음화: ㄷ/ㅌ + ㅣ → ㅈ/ㅊ + ㅣ
+                    if (final === 'ㄷ' && next.medial === 'ㅣ') {
+                        final = '';
+                        next.initial = 'ㅈ';
+                    } else if (final === 'ㅌ' && next.medial === 'ㅣ') {
+                        final = '';
+                        next.initial = 'ㅊ';
+                    }
+                    
+                    // 3. 자음 동화
+                    if (final && next.initial) {
+                        const assimilationRules = {
+                            // ㄱ + ㅁ → ㅇ + ㅁ (백마 → 뱅마)
+                            'ㄱㅁ': ['ㅇ', 'ㅁ'],
+                            // ㄴ + ㄹ → ㄴ + ㄴ (신문로 → 신문노)  
+                            'ㄴㄹ': ['ㄴ', 'ㄴ'],
+                            // ㅇ + ㄹ → ㅇ + ㄴ (종로 → 종노)
+                            'ㅇㄹ': ['ㅇ', 'ㄴ'],
+                            // ㅂ + ㄹ → ㅁ + ㄴ (왕십리 → 왕심니)
+                            'ㅂㄹ': ['ㅁ', 'ㄴ'],
+                            // ㄹ + ㄴ → ㄹ + ㄹ (별내 → 별래)
+                            'ㄹㄴ': ['ㄹ', 'ㄹ'],
+                            // ㄹ + ㅇ → ㄹ + ㄹ (알약 → 알략)
+                            'ㄹㅇ': ['ㄹ', 'ㄹ'],
+                            // ㄱ + ㅇ → ㅇ + ㄴ (학여울 → 항녀울)
+                            'ㄱㅇ': ['ㅇ', 'ㄴ']
+                        };
+                        
+                        const key = final + next.initial;
+                        if (assimilationRules[key]) {
+                            [final, next.initial] = assimilationRules[key];
+                        }
+                    }
+                    
+                    // 4. ㄴ + ㄹ → ㄹ + ㄹ (신라 → 실라)
+                    if (final === 'ㄴ' && next.initial === 'ㄹ') {
+                        final = 'ㄹ';
+                        next.initial = 'ㄹ';
+                    }
+                }
+                
+                result.push({ initial, medial, final });
+                
+                // 다음 음절 정보 업데이트
+                if (next && next.isHangul) {
+                    syllables[i + 1] = next;
+                }
+            }
+            
+            return result;
+        }
+
+        // 한글을 로마자로 변환 (음성학적 변화 적용)
+        function koreanToRoman(text) {
+            // 1. 음절 분석
+            const syllables = text.split('').map(analyzeSyllable);
+            
+            // 2. 음성학적 변화 적용
+            const processed = applyPhoneticChanges(syllables);
+            
+            // 3. 로마자 매핑
+            const romanMap = {
+                'ㄱ': 'g', 'ㄲ': 'gg', 'ㄴ': 'n', 'ㄷ': 'd', 'ㄸ': 'dd', 'ㄹ': 'r', 'ㅁ': 'm',
+                'ㅂ': 'b', 'ㅃ': 'bb', 'ㅅ': 's', 'ㅆ': 'ss', 'ㅇ': '', 'ㅈ': 'j', 'ㅉ': 'jj',
+                'ㅊ': 'ch', 'ㅋ': 'k', 'ㅌ': 't', 'ㅍ': 'p', 'ㅎ': 'h',
+                'ㅏ': 'a', 'ㅐ': 'ae', 'ㅑ': 'ya', 'ㅒ': 'yae', 'ㅓ': 'eo', 'ㅔ': 'e',
+                'ㅕ': 'yeo', 'ㅖ': 'ye', 'ㅗ': 'o', 'ㅘ': 'wa', 'ㅙ': 'wae', 'ㅚ': 'oe',
+                'ㅛ': 'yo', 'ㅜ': 'u', 'ㅝ': 'wo', 'ㅞ': 'we', 'ㅟ': 'wi', 'ㅠ': 'yu',
+                'ㅡ': 'eu', 'ㅢ': 'ui', 'ㅣ': 'i'
+            };
+            
+            const finalMap = {
+                'ㄱ': 'k', 'ㄲ': 'k', 'ㄳ': 'k', 'ㄴ': 'n', 'ㄵ': 'n', 'ㄶ': 'n',
+                'ㄷ': 't', 'ㄹ': 'l', 'ㄺ': 'k', 'ㄻ': 'm', 'ㄼ': 'l', 'ㄽ': 'l',
+                'ㄾ': 'l', 'ㄿ': 'p', 'ㅀ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅄ': 'p',
+                'ㅅ': 't', 'ㅆ': 't', 'ㅇ': 'ng', 'ㅈ': 't', 'ㅊ': 't', 'ㅋ': 'k',
+                'ㅌ': 't', 'ㅍ': 'p', 'ㅎ': 't'
+            };
+            
+            return processed.map(item => {
+                if (typeof item === 'string') return item;
+                
+                const { initial, medial, final } = item;
+                const initialRoman = romanMap[initial] || '';
+                const medialRoman = romanMap[medial] || '';
+                const finalRoman = final ? (finalMap[final] || '') : '';
+                
+                return initialRoman + medialRoman + finalRoman;
+            }).join('');
+        }
+
+        // Latin 변환 함수들
+        function koreanToLatin(text, system = 'standard') {
+            const mappings = {
+                standard: {
+                    초성: { 'ㄱ': 'g', 'ㄲ': 'kk', 'ㄴ': 'n', 'ㄷ': 'd', 'ㄸ': 'tt', 'ㄹ': 'r', 'ㅁ': 'm', 'ㅂ': 'b', 'ㅃ': 'pp', 'ㅅ': 's', 'ㅆ': 'ss', 'ㅇ': '', 'ㅈ': 'j', 'ㅉ': 'jj', 'ㅊ': 'ch', 'ㅋ': 'k', 'ㅌ': 't', 'ㅍ': 'p', 'ㅎ': 'h' },
+                    중성: { 'ㅏ': 'a', 'ㅐ': 'ae', 'ㅑ': 'ya', 'ㅒ': 'yae', 'ㅓ': 'eo', 'ㅔ': 'e', 'ㅕ': 'yeo', 'ㅖ': 'ye', 'ㅗ': 'o', 'ㅘ': 'wa', 'ㅙ': 'wae', 'ㅚ': 'oe', 'ㅛ': 'yo', 'ㅜ': 'u', 'ㅝ': 'wo', 'ㅞ': 'we', 'ㅟ': 'wi', 'ㅠ': 'yu', 'ㅡ': 'eu', 'ㅢ': 'ui', 'ㅣ': 'i' },
+                    종성: { '': '', 'ㄱ': 'k', 'ㄲ': 'k', 'ㄳ': 'k', 'ㄴ': 'n', 'ㄵ': 'n', 'ㄶ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㄺ': 'k', 'ㄻ': 'm', 'ㄼ': 'l', 'ㄽ': 'l', 'ㄾ': 'l', 'ㄿ': 'p', 'ㅀ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅄ': 'p', 'ㅅ': 't', 'ㅆ': 't', 'ㅇ': 'ng', 'ㅈ': 't', 'ㅊ': 't', 'ㅋ': 'k', 'ㅌ': 't', 'ㅍ': 'p', 'ㅎ': 't' }
+                },
+                mccune: {
+                    초성: { 'ㄱ': 'k', 'ㄲ': 'kk', 'ㄴ': 'n', 'ㄷ': 't', 'ㄸ': 'tt', 'ㄹ': 'r', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅃ': 'pp', 'ㅅ': 's', 'ㅆ': 'ss', 'ㅇ': '', 'ㅈ': 'ch', 'ㅉ': 'tch', 'ㅊ': "ch'", 'ㅋ': "k'", 'ㅌ': "t'", 'ㅍ': "p'", 'ㅎ': 'h' },
+                    중성: { 'ㅏ': 'a', 'ㅐ': 'ae', 'ㅑ': 'ya', 'ㅒ': 'yae', 'ㅓ': 'ŏ', 'ㅔ': 'e', 'ㅕ': 'yŏ', 'ㅖ': 'ye', 'ㅗ': 'o', 'ㅘ': 'wa', 'ㅙ': 'wae', 'ㅚ': 'oe', 'ㅛ': 'yo', 'ㅜ': 'u', 'ㅝ': 'wŏ', 'ㅞ': 'we', 'ㅟ': 'wi', 'ㅠ': 'yu', 'ㅡ': 'ŭ', 'ㅢ': 'ŭi', 'ㅣ': 'i' },
+                    종성: { '': '', 'ㄱ': 'k', 'ㄲ': 'k', 'ㄳ': 'k', 'ㄴ': 'n', 'ㄵ': 'n', 'ㄶ': 'n', 'ㄷ': 't', 'ㄹ': 'l', 'ㄺ': 'k', 'ㄻ': 'm', 'ㄼ': 'l', 'ㄽ': 'l', 'ㄾ': 'l', 'ㄿ': 'p', 'ㅀ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅄ': 'p', 'ㅅ': 't', 'ㅆ': 't', 'ㅇ': 'ng', 'ㅈ': 't', 'ㅊ': 't', 'ㅋ': 'k', 'ㅌ': 't', 'ㅍ': 'p', 'ㅎ': 't' }
+                },
+                yale: {
+                    초성: { 'ㄱ': 'k', 'ㄲ': 'kk', 'ㄴ': 'n', 'ㄷ': 't', 'ㄸ': 'tt', 'ㄹ': 'l', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅃ': 'pp', 'ㅅ': 's', 'ㅆ': 'ss', 'ㅇ': '', 'ㅈ': 'c', 'ㅉ': 'cc', 'ㅊ': 'ch', 'ㅋ': 'kh', 'ㅌ': 'th', 'ㅍ': 'ph', 'ㅎ': 'h' },
+                    중성: { 'ㅏ': 'a', 'ㅐ': 'ay', 'ㅑ': 'ya', 'ㅒ': 'yay', 'ㅓ': 'e', 'ㅔ': 'ey', 'ㅕ': 'ye', 'ㅖ': 'yey', 'ㅗ': 'o', 'ㅘ': 'wa', 'ㅙ': 'way', 'ㅚ': 'oy', 'ㅛ': 'yo', 'ㅜ': 'wu', 'ㅝ': 'we', 'ㅞ': 'wey', 'ㅟ': 'wuy', 'ㅠ': 'yu', 'ㅡ': 'u', 'ㅢ': 'uy', 'ㅣ': 'i' },
+                    종성: { '': '', 'ㄱ': 'k', 'ㄲ': 'k', 'ㄳ': 'ks', 'ㄴ': 'n', 'ㄵ': 'nc', 'ㄶ': 'nh', 'ㄷ': 't', 'ㄹ': 'l', 'ㄺ': 'lk', 'ㄻ': 'lm', 'ㄼ': 'lp', 'ㄽ': 'ls', 'ㄾ': 'lth', 'ㄿ': 'lph', 'ㅀ': 'lh', 'ㅁ': 'm', 'ㅂ': 'p', 'ㅄ': 'ps', 'ㅅ': 's', 'ㅆ': 's', 'ㅇ': 'ng', 'ㅈ': 'c', 'ㅊ': 'ch', 'ㅋ': 'kh', 'ㅌ': 'th', 'ㅍ': 'ph', 'ㅎ': 'h' }
+                }
+            };
+
+            const mapping = mappings[system];
+            if (!mapping) return text;
+
+            return text.split('').map(char => {
+                const code = char.charCodeAt(0);
+                
+                if (code >= HANGUL_BASE && code <= HANGUL_BASE + 11171) {
+                    const syllableIndex = code - HANGUL_BASE;
+                    const initialIndex = Math.floor(syllableIndex / 588);
+                    const medialIndex = Math.floor((syllableIndex % 588) / 28);
+                    const finalIndex = syllableIndex % 28;
+                    
+                    const initial = INITIAL_CONSONANTS[initialIndex];
+                    const medial = MEDIAL_VOWELS[medialIndex];
+                    const final = finalIndex > 0 ? FINAL_CONSONANTS[finalIndex] : '';
+                    
+                    let result = '';
+                    result += mapping.초성[initial] || '';
+                    result += mapping.중성[medial] || '';
+                    result += mapping.종성[final] || '';
+                    
+                    return result;
+                }
+                
+                return char;
+            }).join('');
+        }
+
+        // 한글 자모 분해
+        function decomposeHangul(text) {
+            return text.split('').map(char => {
+                const code = char.charCodeAt(0);
+                
+                if (code >= HANGUL_BASE && code <= HANGUL_BASE + 11171) {
+                    const syllableIndex = code - HANGUL_BASE;
+                    const initialIndex = Math.floor(syllableIndex / 588);
+                    const medialIndex = Math.floor((syllableIndex % 588) / 28);
+                    const finalIndex = syllableIndex % 28;
+                    
+                    const initial = INITIAL_CONSONANTS[initialIndex];
+                    const medial = MEDIAL_VOWELS[medialIndex];
+                    const final = finalIndex > 0 ? FINAL_CONSONANTS[finalIndex] : '';
+                    
+                    return initial + medial + final;
+                }
+                
+                return char;
+            }).join('');
+        }
+
+        // 텍스트 자동 교정
+        function autocorrectText(text) {
+            return text
+                .replace(/[ \t]+/g, ' ')
+                .replace(/\n\s*\n\s*\n/g, '\n\n')
+                .trim();
+        }
+
+        // 메인 변환 함수
+        function convertText(text, mode, autoCorrect = false) {
+            if (!text) return '';
+            
+            const processedText = autoCorrect ? autocorrectText(text) : text;
+            
+            switch (mode) {
+                case 'romanToKorean':
+                    const tokens = tokenizeRoman(processedText);
+                    return composeHangul(tokens);
+                
+                case 'koreanToRoman':
+                    return koreanToRoman(processedText);
+                
+                case 'koreanToLatin':
+                    return koreanToLatin(processedText, 'standard');
+                
+                case 'koreanToLatinMcCune':
+                    return koreanToLatin(processedText, 'mccune');
+                
+                case 'koreanToLatinYale':
+                    return koreanToLatin(processedText, 'yale');
+                
+                case 'decompose':
+                    return decomposeHangul(processedText);
+                
+                case 'compose':
+                    const jamoTokens = processedText.split('').map(char => ({
+                        type: 'jamo',
+                        value: char,
+                        original: char
+                    }));
+                    return composeHangul(jamoTokens);
+                
+                default:
+                    return processedText;
+            }
+        }
+
+        // DOM 요소 참조
+        const elements = {
+            inputText: document.getElementById('input-text'),
+            outputText: document.getElementById('output-text'),
+            convertBtn: document.getElementById('convert-btn'),
+            copyBtn: document.getElementById('copy-btn'),
+            clearBtn: document.getElementById('clear-btn'),
+            downloadBtn: document.getElementById('download-btn'),
+            realtimeToggle: document.getElementById('realtime-toggle'),
+            autocorrectToggle: document.getElementById('autocorrect-toggle'),
+            modeSelect: document.getElementById('conversion-mode')
+        };
+
+        // 변환 실행
+        function performConversion() {
+            const inputText = elements.inputText.value;
+            const mode = elements.modeSelect.value;
+            const autoCorrect = elements.autocorrectToggle.checked;
+            
+            const result = convertText(inputText, mode, autoCorrect);
+            elements.outputText.value = result;
+        }
+
+        // 클립보드에 복사
+        async function copyToClipboard() {
+            try {
+                await navigator.clipboard.writeText(elements.outputText.value);
+                
+                const originalText = elements.copyBtn.textContent;
+                elements.copyBtn.textContent = '복사됨!';
+                setTimeout(() => {
+                    elements.copyBtn.textContent = originalText;
+                }, 1000);
+            } catch (err) {
+                elements.outputText.select();
+                document.execCommand('copy');
+                elements.copyBtn.textContent = '복사됨!';
+                setTimeout(() => {
+                    elements.copyBtn.textContent = '복사';
+                }, 1000);
+            }
+        }
+
+        // 텍스트 초기화
+        function clearText() {
+            elements.inputText.value = '';
+            elements.outputText.value = '';
+            elements.inputText.focus();
+        }
+
+        // 파일 다운로드
+        function downloadText() {
+            const text = elements.outputText.value;
+            if (!text) return;
+            
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'converted-text.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // 이벤트 리스너 등록
+        elements.convertBtn.addEventListener('click', performConversion);
+        elements.copyBtn.addEventListener('click', copyToClipboard);
+        elements.clearBtn.addEventListener('click', clearText);
+        elements.downloadBtn.addEventListener('click', downloadText);
+
+        // 실시간 변환
+        elements.inputText.addEventListener('input', () => {
+            if (elements.realtimeToggle.checked) {
+                performConversion();
+            }
+        });
+
+        // 모드 변경 시 자동 변환
+        elements.modeSelect.addEventListener('change', () => {
+            if (elements.inputText.value) {
+                performConversion();
+            }
+        });
+
+        // 자동 교정 토글 시 재변환
+        elements.autocorrectToggle.addEventListener('change', () => {
+            if (elements.inputText.value) {
+                performConversion();
+            }
+        });
+
+        // 키보드 단축키
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key) {
+                    case 'Enter':
+                        e.preventDefault();
+                        performConversion();
+                        break;
+                    case 'c':
+                        if (document.activeElement === elements.outputText) {
+                            e.preventDefault();
+                            copyToClipboard();
+                        }
+                        break;
+                    case 'Backspace':
+                        if (document.activeElement === elements.inputText && e.ctrlKey) {
+                            e.preventDefault();
+                            clearText();
+                        }
+                        break;
+                }
+            }
+        });
+
+        // 유닛 테스트
+        function runTests() {
+            const tests = [
+                // 기본 변환 테스트
+                { input: 'hanguk', mode: 'romanToKorean', expected: '한국' },
+                { input: 'sarang', mode: 'romanToKorean', expected: '사랑' },
+                { input: 'annyeonghaseyo', mode: 'romanToKorean', expected: '안녕하세요' },
+                { input: 'dae-han-min-guk', mode: 'romanToKorean', expected: '대-한-민-국' },
+                
+                // 기본 한글 → 로마자
+                { input: '한국', mode: 'koreanToRoman', expected: 'hanguk' },
+                { input: '안녕하세요', mode: 'koreanToRoman', expected: 'annyeonghaseyo' },
+                { input: '사랑', mode: 'koreanToRoman', expected: 'sarang' },
+                
+                // 음성학적 변화 테스트 - 자음 동화
+                { input: '백마', mode: 'koreanToRoman', expected: 'baengma' },
+                { input: '신문로', mode: 'koreanToRoman', expected: 'sinmunno' },
+                { input: '종로', mode: 'koreanToRoman', expected: 'jongno' },
+                { input: '왕십리', mode: 'koreanToRoman', expected: 'wangsimni' },
+                { input: '별내', mode: 'koreanToRoman', expected: 'byeollae' },
+                { input: '신라', mode: 'koreanToRoman', expected: 'sillan' },
+                { input: '학여울', mode: 'koreanToRoman', expected: 'hangnyeoul' },
+                { input: '알약', mode: 'koreanToRoman', expected: 'allyak' },
+                
+                // 구개음화 테스트
+                { input: '해돋이', mode: 'koreanToRoman', expected: 'haedoji' },
+                { input: '같이', mode: 'koreanToRoman', expected: 'gachi' },
+                { input: '맞히다', mode: 'koreanToRoman', expected: 'machida' },
+                
+                // ㅎ 탈락 테스트
+                { input: '좋고', mode: 'koreanToRoman', expected: 'joko' },
+                { input: '놓다', mode: 'koreanToRoman', expected: 'nota' },
+                { input: '잡혀', mode: 'koreanToRoman', expected: 'japyeo' },
+                { input: '낳지', mode: 'koreanToRoman', expected: 'nachi' },
+                
+                // Latin 변환 테스트
+                { input: '서울', mode: 'koreanToLatin', expected: 'seoul' },
+                { input: '김치', mode: 'koreanToLatin', expected: 'gimchi' },
+                
+                // 기타 테스트
+                { input: '안녕', mode: 'decompose', expected: 'ㅇㅏㄴㄴㅕㅇ' },
+                { input: 'Hangeul(한글)', mode: 'romanToKorean', expected: 'Hangeul(한글)' },
+                { input: 'seo', mode: 'romanToKorean', expected: '서' }
+            ];
+
+            console.log('🧪 Korean Converter 테스트 시작 (음성학적 변화 포함)');
+            
+            let passed = 0;
+            let phoneticTests = 0;
+            let phoneticPassed = 0;
+            
+            tests.forEach((test, index) => {
+                const result = convertText(test.input, test.mode);
+                const success = result === test.expected;
+                
+                // 음성학적 변화 테스트 구분
+                const isPhoneticTest = ['백마', '신문로', '종로', '왕십리', '별내', '신라', '학여울', '알약', 
+                                      '해돋이', '같이', '맞히다', '좋고', '놓다', '잡혀', '낳지'].includes(test.input);
+                
+                if (isPhoneticTest) {
+                    phoneticTests++;
+                    if (success) phoneticPassed++;
+                }
+                
+                console.log(
+                    `${success ? '✅' : '❌'} Test ${index + 1}: "${test.input}" (${test.mode}) → "${result}" ${success ? '' : `(예상: "${test.expected}")`}${isPhoneticTest ? ' 📢' : ''}`
+                );
+                
+                if (success) passed++;
+            });
+
+            console.log(`\n📊 전체 결과: ${passed}/${tests.length} 테스트 통과`);
+            console.log(`🎵 음성학적 변화: ${phoneticPassed}/${phoneticTests} 테스트 통과`);
+            
+            if (phoneticPassed === phoneticTests) {
+                console.log('🎉 모든 음성학적 변화 규칙이 올바르게 작동합니다!');
+            }
+            
+            return passed === tests.length;
+        }
+
+        // 초기 포커스
+        elements.inputText.focus();
+
+        // 전역으로 테스트 함수 노출
+        window.runTests = runTests;
+
+        console.log('🚀 Korean Converter - Minimal 로드 완료');
+        console.log('💡 콘솔에서 runTests()를 실행하여 변환 로직을 테스트할 수 있습니다.');
+    </script>
+</body>
+</html>
